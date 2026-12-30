@@ -1,99 +1,88 @@
-<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pixel Bench</title>
-<meta name="claude:search" content="A pixel art editor where you draw on a small grid or describe a sprite and AI paints it. Has pencil, eraser, fill, color picker, mirror mode, undo and PNG export.">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Atkinson+Hyperlegible&display=swap" rel="stylesheet">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pixel Bench</title>
 <style>
-:root{--bg:#dfe3ee;--panel:#fff;--ink:#1d2140;--a:#3b4cca;--c1:#fff;--c2:#d3d7e3;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#171a2e;--panel:#232742;--ink:#eceefa;--a:#8c9bff;--c1:#3a3f5e;--c2:#30344f}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#171a2e;--panel:#232742;--ink:#eceefa;--a:#8c9bff;--c1:#3a3f5e;--c2:#30344f}
-body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:16px 'Atkinson Hyperlegible',system-ui,sans-serif}
-main{max-width:520px;margin:auto;display:grid;gap:12px}
-h1{margin:0;font:600 30px 'Pixelify Sans',monospace}
-.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-button,select,input{font:inherit;color:var(--ink);background:var(--panel);border:2px solid var(--ink);padding:6px 10px}
-button{cursor:pointer}
-button[aria-pressed=true],#go{background:var(--a);color:var(--panel)}
-button:disabled{opacity:.5}
-:focus-visible{outline:3px solid var(--a);outline-offset:2px}
-canvas{width:100%;aspect-ratio:1;image-rendering:pixelated;touch-action:none;cursor:crosshair;border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink);background:repeating-conic-gradient(var(--c2) 0 25%,var(--c1) 0 50%) 0 0/12.5% 12.5%}
-#prompt{flex:1;min-width:180px}
-.sw{width:30px;height:30px;padding:0}
-.sw[aria-pressed=true]{outline:3px solid var(--a);outline-offset:2px}
-#color{width:44px;height:34px;padding:2px}
-#msg{margin:0;min-height:1.4em}
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#171a2e;color:#eef0fa;font:15px system-ui,sans-serif;color-scheme:dark}
+main{display:flex;flex-wrap:wrap;gap:24px;justify-content:center}h1{font:700 26px monospace;text-align:center;margin:0 0 16px}
+#left{width:min(100%,560px,80vh)}aside{width:280px;display:grid;gap:14px;align-content:start}
+#board{position:relative;aspect-ratio:1;border:2px solid #eef0fa}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#art{image-rendering:pixelated;background:repeating-conic-gradient(#30344f 0 25%,#3a3f5e 0 50%) 0 0/12.5% 12.5%}
+#over{touch-action:none;cursor:crosshair}
+.g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.c{grid-template-columns:repeat(7,1fr)}
+button,select,input{font:inherit;color:inherit;background:#232742;border:2px solid #555c8a;padding:7px;cursor:pointer}
+button[aria-pressed=true],#go{border-color:#8c9bff;background:#3b4cca}button:disabled{opacity:.5}
+.g img{width:22px;height:22px;display:block;margin:auto;image-rendering:pixelated}
+.c button{aspect-ratio:1;padding:0}.c button[aria-pressed=true]{outline:3px solid #fff}
+.row{display:flex;gap:6px}.row>*{flex:1;min-width:0}#bar{width:100%;visibility:hidden}
+#toasts{position:fixed;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px;width:min(300px,90vw)}
+.t{background:#232742;border-left:5px solid #4caf50;padding:10px 30px 10px 12px;position:relative;box-shadow:0 4px 12px #0008}
+.t.no{border-color:#f28c28}.t small{display:block;opacity:.8}.t button{position:absolute;right:2px;top:2px;border:0;padding:2px 8px;background:none}
 </style>
-<main>
 <h1>Pixel Bench</h1>
-<div class="row"><input id="prompt" aria-label="Describe what to draw" placeholder="a red mushroom, or: add a hat"><button id="go">Draw with AI</button></div>
-<p id="msg" role="status"></p>
-<canvas id="cv" width="16" height="16" aria-label="Drawing grid"></canvas>
-<div class="row" id="tools"></div>
-<div class="row" id="pal"></div>
-<div class="row">
-<button id="mirror" aria-pressed="false">Mirror</button>
-<button id="undo">Undo</button><button id="redo">Redo</button>
-<button id="clear">Clear</button>
+<main>
+<div id="left"><div id="board"><canvas id="art"></canvas><canvas id="over" width="640" height="640"></canvas></div><p id="pos">Cell: –</p></div>
+<aside>
+<div class="g" id="tools"></div>
+<div class="g c" id="pal"></div><input type="color" id="pick" aria-label="Custom color">
 <select id="size" aria-label="Grid size"><option value="16">16 × 16</option><option value="32">32 × 32</option></select>
-<button id="save" hidden>Save PNG</button>
-</div>
-</main>
+<div class="row"><input id="prompt" placeholder="Ask AI, e.g. add a hat" maxlength="300"><button id="go" style="flex:0 0 60px">Ask</button></div>
+<progress id="bar" max="100"></progress>
+<div class="row"><select id="fmt" aria-label="Format"><option>png</option><option>webp</option><option>jpg</option><option>svg</option></select>
+<select id="px" aria-label="Export size"><option value="512">512 px</option><option value="1024">1024 px</option><option value="0">Actual</option></select><button id="save">Export</button></div>
+</aside></main>
+<div id="toasts" aria-live="polite"></div>
 <script>
-const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d'),KEY='pixel-bench';
-let n=16,px=Array(256).fill(null),past=[],future=[],tool='Pencil',color='#1d2140',mirror=false,down=false,busy=false;
-function render(){g.clearRect(0,0,n,n);px.forEach((c,i)=>{if(c){g.fillStyle=c;g.fillRect(i%n,i/n|0,1,1)}})}
-function store(){try{localStorage.setItem(KEY,JSON.stringify({n,px}))}catch(e){}}
-function snap(){past.push({n,px:[...px]});if(past.length>100)past.shift();future=[]}
-function load(s){n=s.n;px=[...s.px];cv.width=cv.height=n;$('size').value=n;render();store()}
-function step(a,b){if(busy||!a.length)return;b.push({n,px:[...px]});load(a.pop())}
-function fill(i,to){const from=px[i];if(from===to)return;const q=[i];while(q.length){const k=q.pop();if(px[k]!==from)continue;px[k]=to;const x=k%n;if(x)q.push(k-1);if(x<n-1)q.push(k+1);if(k>=n)q.push(k-n);if(k<n*n-n)q.push(k+n)}}
-function at(e){const r=cv.getBoundingClientRect(),f=v=>Math.max(0,Math.min(n-1,Math.floor(v)));return[f((e.clientX-r.left)/r.width*n),f((e.clientY-r.top)/r.height*n)]}
-let last;
-function paint([x,y]){const c=tool==='Eraser'?null:color;
- const [x0,y0]=last||[x,y],s=Math.max(Math.abs(x-x0),Math.abs(y-y0),1);
- for(let t=0;t<=s;t++){const a=Math.round(x0+(x-x0)*t/s),b=Math.round(y0+(y-y0)*t/s);px[b*n+a]=c;if(mirror)px[b*n+n-1-a]=c}
- last=[x,y];render()}
-cv.onpointerdown=e=>{if(busy)return;const p=at(e),i=p[1]*n+p[0];
- if(tool==='Pick'){if(px[i])setColor(px[i]);return setTool('Pencil')}
- snap();
- if(tool==='Fill'){fill(i,color);if(mirror)fill(p[1]*n+n-1-p[0],color);render();return store()}
- down=true;last=null;cv.setPointerCapture(e.pointerId);paint(p)};
-cv.onpointermove=e=>{if(down)paint(at(e))};
-cv.onpointerup=cv.onpointercancel=()=>{if(down){down=false;store()}};
-function button(parent,text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=fn;$(parent).append(b);return b}
-const toolBtns=['Pencil','Eraser','Fill','Pick'].map(t=>button('tools',t,()=>setTool(t)));
-function setTool(t){tool=t;toolBtns.forEach(b=>b.setAttribute('aria-pressed',b.textContent===t))}
-const colors=['#1d2140','#ffffff','#8b93af','#d63b4a','#f28c28','#ffd23f','#4caf50','#1f7a68','#3b82f6','#3b4cca','#8e44ad','#f48fb1','#8d5524','#f1c27d'];
-const sws=colors.map(c=>{const b=button('pal','',()=>setColor(c));b.className='sw';b.style.background=c;b.dataset.c=c;b.setAttribute('aria-label','Color '+c);return b});
-const picker=Object.assign(document.createElement('input'),{type:'color',id:'color',ariaLabel:'Custom color'});$('pal').append(picker);picker.oninput=()=>setColor(picker.value);
-function setColor(c){color=picker.value=c;sws.forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c))}
-$('mirror').onclick=e=>{mirror=!mirror;e.target.setAttribute('aria-pressed',mirror)};
-$('undo').onclick=()=>step(past,future);
-$('redo').onclick=()=>step(future,past);
-$('clear').onclick=()=>{if(busy)return;snap();px.fill(null);render();store();$('msg').textContent='Cleared. Undo brings it back.'};
-$('size').onchange=e=>{const m=+e.target.value;if(busy||m===n){e.target.value=n;return}snap();
- const out=Array(m*m).fill(null),k=m/n;for(let i=0;i<m*m;i++)out[i]=px[(i/m/k|0)*n+(i%m/k|0)];load({n:m,px:out})};
-
-$('save').hidden=false;
-$('save').onclick=()=>{const o=document.createElement('canvas');o.width=o.height=512;const c=o.getContext('2d');c.imageSmoothingEnabled=false;c.drawImage(cv,0,0,512,512);
- Object.assign(document.createElement('a'),{href:o.toDataURL(),download:'pixel-art.png'}).click()};
-async function ai(){
- const prompt=$('prompt').value.trim();
- if(busy)return;
- if(!prompt){$('msg').textContent='Type what you want drawn first.';return}
- busy=true;$('go').disabled=true;$('msg').textContent='Drawing…';
- try{
-  const r=await fetch('/api/draw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,n,pixels:px})});
-  const d=await r.json().catch(()=>({}));
-  if(!r.ok||!d.pixels)throw new Error(d.error||'The server didn’t answer. Try again.');
-  snap();px=d.pixels;render();store();$('msg').textContent='Done. Undo restores the previous art.';
- }catch(e){$('msg').textContent=e.message}
- busy=false;$('go').disabled=false;
-}
-$('go').onclick=ai;
-$('prompt').onkeydown=e=>{if(e.key==='Enter')ai()};
-setTool('Pencil');setColor(color);
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.px.length===s.n*s.n)load(s)}catch(e){}
+const $=i=>document.getElementById(i),art=$('art'),g=art.getContext('2d'),over=$('over'),o=over.getContext('2d');
+let n=16,px=Array(256).fill(null),past=[],future=[],tool='pencil',color='#d63b4a',mirror=false,down=false,busy=false,hover=null,last=null,history=[];
+const cell=(i,c)=>{const x=i%n,y=i/n|0;g.clearRect(x,y,1,1);if(c){g.fillStyle=c;g.fillRect(x,y,1,1)}};
+const render=()=>px.forEach((c,i)=>cell(i,c));
+function grid(){const s=640/n;o.clearRect(0,0,640,640);o.strokeStyle='#ffffff40';o.lineWidth=1;o.beginPath();
+ for(let i=1;i<n;i++){o.moveTo(i*s,0);o.lineTo(i*s,640);o.moveTo(0,i*s);o.lineTo(640,i*s)}o.stroke();
+ if(hover){const[x,y]=hover;o.lineWidth=5;o.strokeStyle='#000';o.strokeRect(x*s,y*s,s,s);o.lineWidth=2.5;o.strokeStyle='#ffe600';o.strokeRect(x*s,y*s,s,s)}}
+const store=()=>{try{localStorage.setItem('pixel-bench',JSON.stringify({n,px}))}catch(e){}};
+const state=()=>({n,px:[...px]});
+const snap=()=>{past.push(state());if(past.length>100)past.shift();future=[]};
+function load(s){n=s.n;px=[...s.px];art.width=art.height=n;$('size').value=n;hover=null;render();grid();store()}
+function fill(i,to){const from=px[i];if(from===to)return;const q=[i];while(q.length){const k=q.pop();if(px[k]!==from)continue;px[k]=to;if(k%n)q.push(k-1);if(k%n<n-1)q.push(k+1);if(k>=n)q.push(k-n);if(k<n*n-n)q.push(k+n)}}
+const at=e=>{const r=over.getBoundingClientRect(),f=v=>Math.max(0,Math.min(n-1,v*n|0));return[f((e.clientX-r.left)/r.width),f((e.clientY-r.top)/r.height)]};
+function paint([x,y]){const c=tool==='eraser'?null:color,[a,b]=last||[x,y],s=Math.max(Math.abs(x-a),Math.abs(y-b),1);
+ for(let t=0;t<=s;t++){const i=Math.round(a+(x-a)*t/s),j=Math.round(b+(y-b)*t/s);px[j*n+i]=c;if(mirror)px[j*n+n-1-i]=c}last=[x,y];render()}
+over.onpointerdown=e=>{if(busy)return;const p=at(e),i=p[1]*n+p[0];
+ if(tool==='pick'){if(px[i])setColor(px[i]);return setTool('pencil')}
+ snap();if(tool==='fill'){fill(i,color);if(mirror)fill(p[1]*n+n-1-p[0],color);render();return store()}
+ down=true;last=null;over.setPointerCapture(e.pointerId);paint(p)};
+over.onpointermove=e=>{hover=at(e);$('pos').textContent=`Cell: column ${hover[0]+1}, row ${hover[1]+1}`;grid();if(down)paint(hover)};
+over.onpointerup=over.onpointercancel=()=>{if(down){down=false;store()}};
+over.onpointerleave=()=>{hover=null;$('pos').textContent='Cell: –';grid()};
+const step=(a,b)=>{if(busy||!a.length)return;b.push(state());load(a.pop())};
+const actions={pencil:0,eraser:0,fill:0,pick:0,mirror:()=>{mirror=!mirror;btn.mirror.setAttribute('aria-pressed',mirror)},undo:()=>step(past,future),redo:()=>step(future,past),clear:()=>{if(busy)return;snap();px.fill(null);render();store()}};
+const btn={};for(const k in actions){const b=btn[k]=document.createElement('button');b.title=k;b.innerHTML=`<img src="icons/${k}.png" alt="${k}">`;b.onclick=actions[k]||(()=>setTool(k));$('tools').append(b)}
+function setTool(t){tool=t;for(const k of ['pencil','eraser','fill','pick'])btn[k].setAttribute('aria-pressed',k===t)}
+const sw=['#1d2140','#ffffff','#8b93af','#d63b4a','#f28c28','#ffd23f','#4caf50','#1f7a68','#3b82f6','#3b4cca','#8e44ad','#f48fb1','#8d5524','#f1c27d'].map(c=>{const b=document.createElement('button');b.style.background=b.dataset.c=c;b.title=c;b.onclick=()=>setColor(c);$('pal').append(b);return b});
+function setColor(c){color=$('pick').value=c;sw.forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c))}
+$('pick').oninput=e=>setColor(e.target.value);
+$('size').onchange=e=>{const m=+e.target.value;if(busy){e.target.value=n;return}snap();const k=m/n;load({n:m,px:Array.from({length:m*m},(_,i)=>px[(i/m/k|0)*n+(i%m/k|0)])})};
+function toast(title,note,ok){const d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small'),x=document.createElement('button');
+ d.className='t'+(ok?'':' no');b.textContent=(ok?'Done: ':'Not done: ')+title;s.textContent=note;x.textContent='×';x.onclick=()=>d.remove();d.append(b,s,x);$('toasts').append(d);
+ while($('toasts').children.length>4)$('toasts').firstChild.remove();setTimeout(()=>d.remove(),9000)}
+async function animate(next){const changed=next.map((c,i)=>i).filter(i=>next[i]!==px[i]);
+ changed.sort((a,b)=>(a/n|0)+a%n-(b/n|0)-b%n);const per=Math.max(1,Math.ceil(changed.length/40));
+ for(let k=0;k<changed.length;k+=per){const part=changed.slice(k,k+per);part.forEach(i=>cell(i,'#ffffff'));await new Promise(r=>setTimeout(r,30));part.forEach(i=>cell(i,next[i]))}
+ px=next;return changed.length}
+function lock(on){busy=on;$('go').disabled=on;$('bar').style.visibility=on?'visible':'hidden'}
+async function ask(){const prompt=$('prompt').value.trim();if(busy||!prompt)return;lock(true);
+ let v=0;$('bar').value=0;const t=setInterval(()=>$('bar').value=v+=(92-v)*.04,300);
+ try{const r=await fetch('/api/draw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,n,pixels:px,history})});
+  const d=await r.json().catch(()=>({}));if(!r.ok||!d.pixels)throw new Error(d.error||'The server didn’t answer.');
+  $('bar').value=100;snap();const count=await animate(d.pixels);store();history=[...history,prompt].slice(-5);
+  toast(d.title||prompt,count?`${d.note||''} (${count} cells changed)`:d.note||'No cells changed.',d.done&&count>0)}
+ catch(e){toast(prompt,e.message,false)}
+ clearInterval(t);lock(false)}
+$('go').onclick=ask;$('prompt').onkeydown=e=>{if(e.key==='Enter')ask()};
+$('save').onclick=()=>{const f=$('fmt').value,size=+$('px').value||n;let url;
+ if(f==='svg'){const s=`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges">`+px.map((c,i)=>c?`<rect x="${i%n}" y="${i/n|0}" width="1" height="1" fill="${c}"/>`:'').join('')+'</svg>';url='data:image/svg+xml,'+encodeURIComponent(s)}
+ else{const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.imageSmoothingEnabled=false;if(f==='jpg'){x.fillStyle='#fff';x.fillRect(0,0,size,size)}x.drawImage(art,0,0,size,size);url=c.toDataURL('image/'+(f==='jpg'?'jpeg':f))}
+ Object.assign(document.createElement('a'),{href:url,download:'pixel-art.'+f}).click()};
+setTool('pencil');setColor(color);
+let saved;try{saved=JSON.parse(localStorage.getItem('pixel-bench'))}catch(e){}
+load(saved&&saved.px.length===saved.n*saved.n?saved:{n,px});
 </script>
