@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pixel Bench</title>
+<meta name="claude:search" content="A pixel art editor where you draw on a small grid or describe a sprite and AI paints it. Has pencil, eraser, fill, color picker, mirror mode, undo and PNG export.">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Atkinson+Hyperlegible&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#dfe3ee;--panel:#fff;--ink:#1d2140;--a:#3b4cca;--c1:#fff;--c2:#d3d7e3;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#171a2e;--panel:#232742;--ink:#eceefa;--a:#8c9bff;--c1:#3a3f5e;--c2:#30344f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#171a2e;--panel:#232742;--ink:#eceefa;--a:#8c9bff;--c1:#3a3f5e;--c2:#30344f}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:16px 'Atkinson Hyperlegible',system-ui,sans-serif}
+main{max-width:520px;margin:auto;display:grid;gap:12px}
+h1{margin:0;font:600 30px 'Pixelify Sans',monospace}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel);border:2px solid var(--ink);padding:6px 10px}
+button{cursor:pointer}
+button[aria-pressed=true],#go{background:var(--a);color:var(--panel)}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+canvas{width:100%;aspect-ratio:1;image-rendering:pixelated;touch-action:none;cursor:crosshair;border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink);background:repeating-conic-gradient(var(--c2) 0 25%,var(--c1) 0 50%) 0 0/12.5% 12.5%}
+#prompt{flex:1;min-width:180px}
+.sw{width:30px;height:30px;padding:0}
+.sw[aria-pressed=true]{outline:3px solid var(--a);outline-offset:2px}
+#color{width:44px;height:34px;padding:2px}
+#msg{margin:0;min-height:1.4em}
+</style>
+<main>
+<h1>Pixel Bench</h1>
+<div class="row"><input id="prompt" aria-label="Describe what to draw" placeholder="a red mushroom, or: add a hat"><button id="go">Draw with AI</button></div>
+<p id="msg" role="status"></p>
+<canvas id="cv" width="16" height="16" aria-label="Drawing grid"></canvas>
+<div class="row" id="tools"></div>
+<div class="row" id="pal"></div>
+<div class="row">
+<button id="mirror" aria-pressed="false">Mirror</button>
+<button id="undo">Undo</button><button id="redo">Redo</button>
+<button id="clear">Clear</button>
+<select id="size" aria-label="Grid size"><option value="16">16 × 16</option><option value="32">32 × 32</option></select>
+<button id="save" hidden>Save PNG</button>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d'),KEY='pixel-bench';
+let n=16,px=Array(256).fill(null),past=[],future=[],tool='Pencil',color='#1d2140',mirror=false,down=false,busy=false;
+function render(){g.clearRect(0,0,n,n);px.forEach((c,i)=>{if(c){g.fillStyle=c;g.fillRect(i%n,i/n|0,1,1)}})}
+function store(){try{localStorage.setItem(KEY,JSON.stringify({n,px}))}catch(e){}}
+function snap(){past.push({n,px:[...px]});if(past.length>100)past.shift();future=[]}
+function load(s){n=s.n;px=[...s.px];cv.width=cv.height=n;$('size').value=n;render();store()}
+function step(a,b){if(busy||!a.length)return;b.push({n,px:[...px]});load(a.pop())}
+function fill(i,to){const from=px[i];if(from===to)return;const q=[i];while(q.length){const k=q.pop();if(px[k]!==from)continue;px[k]=to;const x=k%n;if(x)q.push(k-1);if(x<n-1)q.push(k+1);if(k>=n)q.push(k-n);if(k<n*n-n)q.push(k+n)}}
+function at(e){const r=cv.getBoundingClientRect(),f=v=>Math.max(0,Math.min(n-1,Math.floor(v)));return[f((e.clientX-r.left)/r.width*n),f((e.clientY-r.top)/r.height*n)]}
+let last;
+function paint([x,y]){const c=tool==='Eraser'?null:color;
+ const [x0,y0]=last||[x,y],s=Math.max(Math.abs(x-x0),Math.abs(y-y0),1);
+ for(let t=0;t<=s;t++){const a=Math.round(x0+(x-x0)*t/s),b=Math.round(y0+(y-y0)*t/s);px[b*n+a]=c;if(mirror)px[b*n+n-1-a]=c}
+ last=[x,y];render()}
+cv.onpointerdown=e=>{if(busy)return;const p=at(e),i=p[1]*n+p[0];
+ if(tool==='Pick'){if(px[i])setColor(px[i]);return setTool('Pencil')}
+ snap();
+ if(tool==='Fill'){fill(i,color);if(mirror)fill(p[1]*n+n-1-p[0],color);render();return store()}
+ down=true;last=null;cv.setPointerCapture(e.pointerId);paint(p)};
+cv.onpointermove=e=>{if(down)paint(at(e))};
+cv.onpointerup=cv.onpointercancel=()=>{if(down){down=false;store()}};
+function button(parent,text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=fn;$(parent).append(b);return b}
+const toolBtns=['Pencil','Eraser','Fill','Pick'].map(t=>button('tools',t,()=>setTool(t)));
+function setTool(t){tool=t;toolBtns.forEach(b=>b.setAttribute('aria-pressed',b.textContent===t))}
+const colors=['#1d2140','#ffffff','#8b93af','#d63b4a','#f28c28','#ffd23f','#4caf50','#1f7a68','#3b82f6','#3b4cca','#8e44ad','#f48fb1','#8d5524','#f1c27d'];
+const sws=colors.map(c=>{const b=button('pal','',()=>setColor(c));b.className='sw';b.style.background=c;b.dataset.c=c;b.setAttribute('aria-label','Color '+c);return b});
+const picker=Object.assign(document.createElement('input'),{type:'color',id:'color',ariaLabel:'Custom color'});$('pal').append(picker);picker.oninput=()=>setColor(picker.value);
+function setColor(c){color=picker.value=c;sws.forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c))}
+$('mirror').onclick=e=>{mirror=!mirror;e.target.setAttribute('aria-pressed',mirror)};
+$('undo').onclick=()=>step(past,future);
+$('redo').onclick=()=>step(future,past);
+$('clear').onclick=()=>{if(busy)return;snap();px.fill(null);render();store();$('msg').textContent='Cleared. Undo brings it back.'};
+$('size').onchange=e=>{const m=+e.target.value;if(busy||m===n){e.target.value=n;return}snap();
+ const out=Array(m*m).fill(null),k=m/n;for(let i=0;i<m*m;i++)out[i]=px[(i/m/k|0)*n+(i%m/k|0)];load({n:m,px:out})};
+
+$('save').hidden=false;
+$('save').onclick=()=>{const o=document.createElement('canvas');o.width=o.height=512;const c=o.getContext('2d');c.imageSmoothingEnabled=false;c.drawImage(cv,0,0,512,512);
+ Object.assign(document.createElement('a'),{href:o.toDataURL(),download:'pixel-art.png'}).click()};
+async function ai(){
+ const prompt=$('prompt').value.trim();
+ if(busy)return;
+ if(!prompt){$('msg').textContent='Type what you want drawn first.';return}
+ busy=true;$('go').disabled=true;$('msg').textContent='Drawing…';
+ try{
+  const r=await fetch('/api/draw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,n,pixels:px})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||!d.pixels)throw new Error(d.error||'The server didn’t answer. Try again.');
+  snap();px=d.pixels;render();store();$('msg').textContent='Done. Undo restores the previous art.';
+ }catch(e){$('msg').textContent=e.message}
+ busy=false;$('go').disabled=false;
+}
+$('go').onclick=ai;
+$('prompt').onkeydown=e=>{if(e.key==='Enter')ai()};
+setTool('Pencil');setColor(color);
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.px.length===s.n*s.n)load(s)}catch(e){}
+</script>
