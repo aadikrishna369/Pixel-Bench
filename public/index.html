@@ -139,7 +139,7 @@ async function ask(){const prompt=$('prompt').value.trim(),tier=$('tier').value,
  clearInterval(t);lock(false)}
 $('go').onclick=ask;$('prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask()}};
 $('bin').onclick=()=>{$('prompt').value='';$('prompt').focus()};
-let left=5,until=0;function quota(){const s=Math.max(0,Math.ceil((until-Date.now())/1000));if(!s)left=5;$('quota').textContent=`AI credits: ${left} of 5`+(s?` · renews in ${s}s`:' · 1 minute window')}
+let left=6,until=0;function quota(){const s=Math.max(0,Math.ceil((until-Date.now())/1000));if(!s)left=6;$('quota').textContent=`AI credits: ${left} of 6`+(s?` · renews in ${s}s`:' · 1 minute window')}
 setInterval(quota,1000);quota();
 onkeydown=e=>{if($('dlg').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
  const a=mod?(k==='z'?(e.shiftKey?'redo':'undo'):k==='y'?'redo':null):e.altKey?null:{b:'pencil',e:'eraser',g:'fill',i:'pick',m:'mirror',delete:'clear',l:'line',r:'rect',o:'ellipse'}[k];
