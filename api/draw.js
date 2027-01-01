@@ -41,7 +41,7 @@ export default async function handler(req, res) {
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0];
   const quota = () => {
     const list = (hits.get(ip) || []).filter(t => Date.now() - t < 60000);
-    return { left: Math.max(0, 5 - list.length), reset: list.length ? 60000 - (Date.now() - list[0]) : 0 };
+    return { left: Math.max(0, 6 - list.length), reset: list.length ? 60000 - (Date.now() - list[0]) : 0 };
   };
   const fail = (code, error) => res.status(code).json({ error, ...quota() });
   if (req.method !== 'POST') return fail(405, 'Use POST.');
