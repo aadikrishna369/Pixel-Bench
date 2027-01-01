@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pixel Bench</title>
 <style>
-*{box-sizing:border-box}body{margin:0;padding:20px;background:#171a2e;color:#eef0fa;font:15px system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#171a2e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' fill='none' stroke='%238c9bff' stroke-width='2' stroke-linecap='round' opacity='.16'%3E%3Cpath d='M20 40q10-25 20 0t20 0t20 0M170 30l7 16 17 2-13 11 4 17-15-9-15 9 4-17-13-11 17-2zM40 150c40-40 50 30 20 20s10-50 40-10M190 140h30v30h-30zM197 140v-8h16v8M110 210l30 30M140 210l-30 30M215 225a14 14 0 1 0 1 0M105 90q25-20 30 5t-20 15'/%3E%3C/svg%3E");color:#eef0fa;font:15px system-ui,sans-serif;color-scheme:dark}
 main{display:flex;flex-wrap:wrap;gap:24px;justify-content:center}h1{font:700 26px monospace;text-align:center;margin:0 0 16px}
 #left{width:min(100%,560px,80vh)}aside{width:280px;display:grid;gap:14px;align-content:start}
 #board{position:relative;aspect-ratio:1;border:2px solid #eef0fa}
@@ -16,19 +16,26 @@ button[aria-pressed=true],#go{border-color:#8c9bff;background:#3b4cca}button:dis
 #toasts{position:fixed;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px;width:min(300px,90vw)}
 .t{background:#232742;border-left:5px solid #4caf50;padding:10px 30px 10px 12px;position:relative;box-shadow:0 4px 12px #0008}
 .t.no{border-color:#f28c28}.t small{display:block;opacity:.8}.t button{position:absolute;right:2px;top:2px;border:0;padding:2px 8px;background:none}
+.p{background:#1d2140;border:2px solid #555c8a;border-radius:8px;padding:10px;display:grid;gap:8px}textarea{font:inherit;color:inherit;background:#232742;border:2px solid #555c8a;padding:7px;resize:none;width:100%}
+.p small{opacity:.8}dialog{background:#1d2140;color:inherit;border:2px solid #8c9bff;width:300px}#sv{position:static;display:block;width:100%;height:150px;cursor:crosshair;margin:8px 0}
+#hsl label{display:block;margin-top:8px}#hsl input{padding:2px}#hsl [type=number]{width:70px}#hsl [type=range]{width:100%}#chip{height:24px;margin:8px 0}
 </style>
 <h1>Pixel Bench</h1>
 <main>
 <div id="left"><div id="board"><canvas id="art"></canvas><canvas id="over" width="640" height="640"></canvas></div><p id="pos">Cell: –</p></div>
 <aside>
 <div class="g" id="tools"></div>
-<div class="g c" id="pal"></div><input type="color" id="pick" aria-label="Custom color">
+<div class="g c" id="pal"></div>
 <select id="size" aria-label="Grid size"><option value="16">16 × 16</option><option value="32">32 × 32</option></select>
-<div class="row"><input id="prompt" placeholder="Ask AI, e.g. add a hat" maxlength="300"><button id="go" style="flex:0 0 60px">Ask</button></div>
-<progress id="bar" max="100"></progress>
 <div class="row"><select id="fmt" aria-label="Format"><option>png</option><option>webp</option><option>jpg</option><option>svg</option></select>
 <select id="px" aria-label="Export size"><option value="512">512 px</option><option value="1024">1024 px</option><option value="0">Actual</option></select><button id="save">Export</button></div>
+<div class="p"><textarea id="prompt" rows="3" placeholder="Ask AI, e.g. add a hat" maxlength="300"></textarea>
+<div class="row" style="justify-content:space-between"><button id="bin" title="Clear text" style="flex:0 0 44px"><img src="icons/clear.png" alt="Clear text" width="20"></button><button id="go" style="flex:0 0 80px">Ask</button></div>
+<small id="quota"></small><progress id="bar" max="100"></progress></div>
 </aside></main>
+<dialog id="dlg"><div class="row"><button id="tr">RGB</button><button id="th">HSL</button></div>
+<canvas id="sv" width="280" height="150"></canvas><div id="hsl"></div><div id="chip"></div>
+<div class="row"><button id="no">Cancel</button><button id="ok">Use color</button></div></dialog>
 <div id="toasts" aria-live="polite"></div>
 <script>
 const $=i=>document.getElementById(i),art=$('art'),g=art.getContext('2d'),over=$('over'),o=over.getContext('2d');
@@ -41,7 +48,7 @@ function grid(){const s=640/n;o.clearRect(0,0,640,640);o.strokeStyle='#ffffff40'
 const store=()=>{try{localStorage.setItem('pixel-bench',JSON.stringify({n,px}))}catch(e){}};
 const state=()=>({n,px:[...px]});
 const snap=()=>{past.push(state());if(past.length>100)past.shift();future=[]};
-function load(s){n=s.n;px=[...s.px];art.width=art.height=n;$('size').value=n;hover=null;render();grid();store()}
+function load(s){n=s.n;px=[...s.px];art.width=art.height=n;art.style.backgroundSize=`${200/n}% ${200/n}%`;$('size').value=n;hover=null;render();grid();store()}
 function fill(i,to){const from=px[i];if(from===to)return;const q=[i];while(q.length){const k=q.pop();if(px[k]!==from)continue;px[k]=to;if(k%n)q.push(k-1);if(k%n<n-1)q.push(k+1);if(k>=n)q.push(k-n);if(k<n*n-n)q.push(k+n)}}
 const at=e=>{const r=over.getBoundingClientRect(),f=v=>Math.max(0,Math.min(n-1,v*n|0));return[f((e.clientX-r.left)/r.width),f((e.clientY-r.top)/r.height)]};
 function paint([x,y]){const c=tool==='eraser'?null:color,[a,b]=last||[x,y],s=Math.max(Math.abs(x-a),Math.abs(y-b),1);
@@ -50,17 +57,34 @@ over.onpointerdown=e=>{if(busy)return;const p=at(e),i=p[1]*n+p[0];
  if(tool==='pick'){if(px[i])setColor(px[i]);return setTool('pencil')}
  snap();if(tool==='fill'){fill(i,color);if(mirror)fill(p[1]*n+n-1-p[0],color);render();return store()}
  down=true;last=null;over.setPointerCapture(e.pointerId);paint(p)};
-over.onpointermove=e=>{hover=at(e);$('pos').textContent=`Cell: column ${hover[0]+1}, row ${hover[1]+1}`;grid();if(down)paint(hover)};
+over.onpointermove=e=>{hover=at(e);$('pos').textContent=`Cell: (${hover[0]+1}, ${hover[1]+1})`;grid();if(down)paint(hover)};
 over.onpointerup=over.onpointercancel=()=>{if(down){down=false;store()}};
 over.onpointerleave=()=>{hover=null;$('pos').textContent='Cell: –';grid()};
 const step=(a,b)=>{if(busy||!a.length)return;b.push(state());load(a.pop())};
 const actions={pencil:0,eraser:0,fill:0,pick:0,mirror:()=>{mirror=!mirror;btn.mirror.setAttribute('aria-pressed',mirror)},undo:()=>step(past,future),redo:()=>step(future,past),clear:()=>{if(busy)return;snap();px.fill(null);render();store()}};
-const btn={};for(const k in actions){const b=btn[k]=document.createElement('button');b.title=k;b.innerHTML=`<img src="icons/${k}.png" alt="${k}">`;b.onclick=actions[k]||(()=>setTool(k));$('tools').append(b)}
+const btn={};for(const k in actions){const b=btn[k]=document.createElement('button');b.title=`${k} (${{pencil:'B',eraser:'E',fill:'G',pick:'I',mirror:'M',undo:'Ctrl+Z',redo:'Ctrl+Y',clear:'Delete'}[k]})`;b.innerHTML=`<img src="icons/${k}.png" alt="${k}">`;b.onclick=actions[k]||(()=>setTool(k));$('tools').append(b)}
 function setTool(t){tool=t;for(const k of ['pencil','eraser','fill','pick'])btn[k].setAttribute('aria-pressed',k===t)}
-const sw=['#1d2140','#ffffff','#8b93af','#d63b4a','#f28c28','#ffd23f','#4caf50','#1f7a68','#3b82f6','#3b4cca','#8e44ad','#f48fb1','#8d5524','#f1c27d'].map(c=>{const b=document.createElement('button');b.style.background=b.dataset.c=c;b.title=c;b.onclick=()=>setColor(c);$('pal').append(b);return b});
-function setColor(c){color=$('pick').value=c;sw.forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c))}
-$('pick').oninput=e=>setColor(e.target.value);
-$('size').onchange=e=>{const m=+e.target.value;if(busy){e.target.value=n;return}snap();const k=m/n;load({n:m,px:Array.from({length:m*m},(_,i)=>px[(i/m/k|0)*n+(i%m/k|0)])})};
+let saved3=['#1d2140','#ffffff'];
+try{const p=JSON.parse(localStorage.getItem('pixel-pal'));if(Array.isArray(p))saved3=p.slice(0,12)}catch(e){}
+function palette(){$('pal').innerHTML='';[color,...saved3].forEach((c,i)=>{const b=document.createElement('button');b.style.background=c;b.title=i?c+' (double-click to edit)':'Pencil color '+c;b.setAttribute('aria-pressed',!i);
+  b.onclick=()=>{if(i)setColor(c)};b.ondblclick=()=>openPicker(c,v=>{if(i)saved3[i-1]=v;setColor(v)});
+  if(i)b.onclick=e=>{if(e.detail<2)setColor(c,false);[...$('pal').children].forEach(x=>x.setAttribute('aria-pressed',x===$('pal').firstChild));$('pal').firstChild.style.background=c};$('pal').append(b)});
+ if(saved3.length<12){const a=document.createElement('button');a.textContent='+';a.title='Add color';a.onclick=()=>openPicker(color,v=>{saved3.push(v);setColor(v)});$('pal').append(a)}
+ try{localStorage.setItem('pixel-pal',JSON.stringify(saved3))}catch(e){}}
+function setColor(c,redraw=true){color=c;if(redraw)palette()}
+let pc='#000000',done;
+const hex=(h,sa,l)=>{sa/=100;l/=100;const f=k=>{const m=(k+h/30)%12;return Math.round(255*(l-sa*Math.min(l,1-l)*Math.max(-1,Math.min(m-3,9-m,1)))).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)};
+function toHsl(c){const[r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m,l=(M+m)/2;
+ const h=!d?0:M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4;return[Math.round(h*60),Math.round(d?d/(1-Math.abs(2*l-1))*100:0),Math.round(l*100)]}
+const chip=c=>{pc=c;$('chip').style.background=c;$('chip').textContent=c};
+const parts=[['Hue',360],['Saturation',100],['Luminance',100]].map(([name,max])=>{const l=document.createElement('label');l.innerHTML=`${name} <input type="number" min="0" max="${max}"><input type="range" min="0" max="${max}">`;$('hsl').append(l);
+ const[num,range]=l.querySelectorAll('input');num.oninput=range.oninput=e=>{const v=Math.max(0,Math.min(max,+e.target.value||0));(e.target===num?range:num).value=v;chip(hex(...parts.map(p=>+p[1].value)))};return[num,range]});
+const sv=$('sv'),sc=sv.getContext('2d');for(let x=0;x<280;x++){const gr=sc.createLinearGradient(0,0,0,150);gr.addColorStop(0,'#fff');gr.addColorStop(.5,`hsl(${x/280*360},100%,50%)`);gr.addColorStop(1,'#000');sc.fillStyle=gr;sc.fillRect(x,0,1,150)}
+sv.onpointerdown=sv.onpointermove=e=>{if(!e.buttons)return;const r=sv.getBoundingClientRect(),d=sc.getImageData(Math.max(0,Math.min(279,(e.clientX-r.left)/r.width*280)),Math.max(0,Math.min(149,(e.clientY-r.top)/r.height*150)),1,1).data;chip('#'+[0,1,2].map(i=>d[i].toString(16).padStart(2,'0')).join(''))};
+function tab(h){sv.hidden=h;$('hsl').hidden=!h;$('tr').setAttribute('aria-pressed',!h);$('th').setAttribute('aria-pressed',h);if(h)toHsl(pc).forEach((v,i)=>parts[i][0].value=parts[i][1].value=v)}
+function openPicker(c,fn){done=fn;chip(c);tab(false);$('dlg').showModal()}
+$('tr').onclick=()=>tab(false);$('th').onclick=()=>tab(true);$('no').onclick=()=>$('dlg').close();$('ok').onclick=()=>{$('dlg').close();done(pc)};
+$('size').onchange=e=>{const m=+e.target.value;if(busy){e.target.value=n;return}snap();if(m===n)return;load({n:m,px:Array.from({length:m*m},(_,i)=>{const x=i%m,y=i/m|0;if(m>n)return px[(y>>1)*n+(x>>1)];const a=y*2*n+x*2;return px[a]||px[a+1]||px[a+n]||px[a+n+1]})})};
 function toast(title,note,ok){const d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small'),x=document.createElement('button');
  d.className='t'+(ok?'':' no');b.textContent=(ok?'Done: ':'Not done: ')+title;s.textContent=note;x.textContent='×';x.onclick=()=>d.remove();d.append(b,s,x);$('toasts').append(d);
  while($('toasts').children.length>4)$('toasts').firstChild.remove();setTimeout(()=>d.remove(),9000)}
@@ -69,20 +93,26 @@ async function animate(next){const changed=next.map((c,i)=>i).filter(i=>next[i]!
  for(let k=0;k<changed.length;k+=per){const part=changed.slice(k,k+per);part.forEach(i=>cell(i,'#ffffff'));await new Promise(r=>setTimeout(r,30));part.forEach(i=>cell(i,next[i]))}
  px=next;return changed.length}
 function lock(on){busy=on;$('go').disabled=on;$('bar').style.visibility=on?'visible':'hidden'}
-async function ask(){const prompt=$('prompt').value.trim();if(busy||!prompt)return;lock(true);
+async function ask(){const prompt=$('prompt').value.trim();if(busy||!prompt)return;lock(true);$('prompt').value='';
  let v=0;$('bar').value=0;const t=setInterval(()=>$('bar').value=v+=(92-v)*.04,300);
  try{const r=await fetch('/api/draw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,n,pixels:px,history})});
-  const d=await r.json().catch(()=>({}));if(!r.ok||!d.pixels)throw new Error(d.error||'The server didn’t answer.');
+  const d=await r.json().catch(()=>({}));if(d.left!==undefined){left=d.left;until=Date.now()+d.reset}if(!r.ok||!d.pixels)throw new Error(d.error||'The server didn’t answer.');
   $('bar').value=100;snap();const count=await animate(d.pixels);store();history=[...history,prompt].slice(-5);
   toast(d.title||prompt,count?`${d.note||''} (${count} cells changed)`:d.note||'No cells changed.',d.done&&count>0)}
  catch(e){toast(prompt,e.message,false)}
  clearInterval(t);lock(false)}
-$('go').onclick=ask;$('prompt').onkeydown=e=>{if(e.key==='Enter')ask()};
+$('go').onclick=ask;$('prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask()}};
+$('bin').onclick=()=>{$('prompt').value='';$('prompt').focus()};
+let left=5,until=0;function quota(){const s=Math.max(0,Math.ceil((until-Date.now())/1000));if(!s)left=5;$('quota').textContent=`AI requests: ${left} of 5`+(s?` · renews in ${s}s`:' · 1 minute window')}
+setInterval(quota,1000);quota();
+onkeydown=e=>{if($('dlg').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+ const a=mod?(k==='z'?(e.shiftKey?'redo':'undo'):k==='y'?'redo':null):e.altKey?null:{b:'pencil',e:'eraser',g:'fill',i:'pick',m:'mirror',delete:'clear'}[k];
+ if(a){e.preventDefault();btn[a].click()}};
 $('save').onclick=()=>{const f=$('fmt').value,size=+$('px').value||n;let url;
  if(f==='svg'){const s=`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges">`+px.map((c,i)=>c?`<rect x="${i%n}" y="${i/n|0}" width="1" height="1" fill="${c}"/>`:'').join('')+'</svg>';url='data:image/svg+xml,'+encodeURIComponent(s)}
  else{const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.imageSmoothingEnabled=false;if(f==='jpg'){x.fillStyle='#fff';x.fillRect(0,0,size,size)}x.drawImage(art,0,0,size,size);url=c.toDataURL('image/'+(f==='jpg'?'jpeg':f))}
  Object.assign(document.createElement('a'),{href:url,download:'pixel-art.'+f}).click()};
-setTool('pencil');setColor(color);
+setTool('pencil');palette();
 let saved;try{saved=JSON.parse(localStorage.getItem('pixel-bench'))}catch(e){}
 load(saved&&saved.px.length===saved.n*saved.n?saved:{n,px});
 </script>
