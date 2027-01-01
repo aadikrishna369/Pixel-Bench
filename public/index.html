@@ -1,38 +1,51 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pixel Bench</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pixel Bench – Free AI Pixel Art Maker Online</title>
+<meta name="description" content="Make 16x16 and 32x32 pixel art in your browser. Draw by hand, ask AI to create or edit sprites, pixelate images and export PNG, WebP, JPG or SVG."><link rel="canonical" href="https://pixelbench.puzzles.buzz/"><meta name="robots" content="index,follow"><meta name="theme-color" content="#171a2e">
+<link rel="icon" href="/favicon.ico"><link rel="icon" type="image/png" sizes="48x48" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Pixel Bench"><meta property="og:title" content="Pixel Bench – Free AI Pixel Art Maker Online"><meta property="og:description" content="Make 16x16 and 32x32 pixel art in your browser. Draw by hand, ask AI to create or edit sprites, pixelate images and export PNG, WebP, JPG or SVG."><meta property="og:url" content="https://pixelbench.puzzles.buzz/"><meta property="og:image" content="https://pixelbench.puzzles.buzz/og.png"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Pixel Bench", "url": "https://pixelbench.puzzles.buzz/", "description": "Make 16x16 and 32x32 pixel art in your browser. Draw by hand, ask AI to create or edit sprites, pixelate images and export PNG, WebP, JPG or SVG.", "applicationCategory": "DesignApplication", "operatingSystem": "Any"}</script>
 <style>
-*{box-sizing:border-box}body{margin:0;padding:20px;background:#171a2e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' fill='none' stroke='%238c9bff' stroke-width='2' stroke-linecap='round' opacity='.16'%3E%3Cpath d='M20 40q10-25 20 0t20 0t20 0M170 30l7 16 17 2-13 11 4 17-15-9-15 9 4-17-13-11 17-2zM40 150c40-40 50 30 20 20s10-50 40-10M190 140h30v30h-30zM197 140v-8h16v8M110 210l30 30M140 210l-30 30M215 225a14 14 0 1 0 1 0M105 90q25-20 30 5t-20 15'/%3E%3C/svg%3E");color:#eef0fa;font:15px system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;padding:20px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' fill='none' stroke='%238c9bff' stroke-width='2' stroke-linecap='round' opacity='.16'%3E%3Cpath d='M20 40q10-25 20 0t20 0t20 0M170 30l7 16 17 2-13 11 4 17-15-9-15 9 4-17-13-11 17-2zM40 150c40-40 50 30 20 20s10-50 40-10M190 140h30v30h-30zM197 140v-8h16v8M110 210l30 30M140 210l-30 30M215 225a14 14 0 1 0 1 0M105 90q25-20 30 5t-20 15'/%3E%3C/svg%3E");color:var(--ink);font:15px system-ui,sans-serif;}
 main{display:flex;flex-wrap:wrap;gap:24px;justify-content:center}h1{font:700 26px monospace;text-align:center;margin:0 0 16px}
-#left{width:min(100%,560px,80vh)}aside{width:280px;display:grid;gap:14px;align-content:start}
-#board{position:relative;aspect-ratio:1;border:2px solid #eef0fa}
+#left{display:block;width:min(100%,560px,80vh)}aside{width:280px;display:grid;gap:14px;align-content:start}
+#board{position:relative;aspect-ratio:1;border:2px solid var(--ink)}
 canvas{position:absolute;inset:0;width:100%;height:100%}
 #art{image-rendering:pixelated;background:repeating-conic-gradient(#30344f 0 25%,#3a3f5e 0 50%) 0 0/12.5% 12.5%}
 #over{touch-action:none;cursor:crosshair}
 .g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.c{grid-template-columns:repeat(7,1fr)}
-button,select,input{font:inherit;color:inherit;background:#232742;border:2px solid #555c8a;padding:7px;cursor:pointer}
+button,select,input{font:inherit;color:inherit;background:var(--field);border:2px solid var(--edge);padding:7px;cursor:pointer}
 button[aria-pressed=true],#go{border-color:#8c9bff;background:#3b4cca}button:disabled{opacity:.5}
 .g img{width:22px;height:22px;display:block;margin:auto;image-rendering:pixelated}
 .c button{aspect-ratio:1;padding:0}.c button[aria-pressed=true]{outline:3px solid #fff}
 .row{display:flex;gap:6px}.row>*{flex:1;min-width:0}#bar{width:100%;visibility:hidden}
 #toasts{position:fixed;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px;width:min(300px,90vw)}
-.t{background:#232742;border-left:5px solid #4caf50;padding:10px 30px 10px 12px;position:relative;box-shadow:0 4px 12px #0008}
+.t{background:var(--field);border-left:5px solid #4caf50;padding:10px 30px 10px 12px;position:relative;box-shadow:0 4px 12px #0008}
 .t.no{border-color:#f28c28}.t small{display:block;opacity:.8}.t button{position:absolute;right:2px;top:2px;border:0;padding:2px 8px;background:none}
-.p{background:#1d2140;border:2px solid #555c8a;border-radius:8px;padding:10px;display:grid;gap:8px}textarea{font:inherit;color:inherit;background:#232742;border:2px solid #555c8a;padding:7px;resize:none;width:100%}
-.p small{opacity:.8}dialog{background:#1d2140;color:inherit;border:2px solid #8c9bff;width:300px}#sv{position:static;display:block;width:100%;height:150px;cursor:crosshair;margin:8px 0}
+.p{background:var(--panel);border:2px solid var(--edge);border-radius:8px;padding:10px;display:grid;gap:8px}textarea{font:inherit;color:inherit;background:var(--field);border:2px solid var(--edge);padding:7px;resize:none;width:100%}
+.p small{opacity:.8}dialog{background:var(--panel);color:inherit;border:2px solid #8c9bff;width:300px}#sv{position:static;display:block;width:100%;height:150px;cursor:crosshair;margin:8px 0}
 #hsl label{display:block;margin-top:8px}#hsl input{padding:2px}#hsl [type=number]{width:70px}#hsl [type=range]{width:100%}#chip{height:24px;margin:8px 0}
+:root{--bg:#171a2e;--field:#232742;--panel:#1d2140;--ink:#eef0fa;--edge:#555c8a;color-scheme:dark}
+:root.light{--bg:#eef0f8;--field:#fff;--panel:#fafbff;--ink:#1d2140;--edge:#a9afd0;color-scheme:light}
+.light .g button:not([aria-pressed=true]) img,.light #bin img{filter:brightness(.25)}button[aria-pressed=true],#go{color:#fff}
+h2{font:700 12px monospace;margin:0;text-transform:uppercase;opacity:.7}
+#art.dark{background:#20233a}#art.white{background:#fff}#art.dots{background:radial-gradient(#8c9bff 12%,#262a45 14%)}#art.blue{background:#1c4e80}
+#bar{height:18px;border:2px solid var(--edge);position:relative;overflow:hidden}#bar i{position:absolute;inset:0;width:0;transition:width .3s;background:repeating-linear-gradient(45deg,#3b4cca 0 8px,#8c9bff 8px 16px);animation:mv .6s linear infinite}
+#bar span{position:relative;display:block;text-align:center;font:700 11px/14px monospace;color:#fff;text-shadow:0 0 3px #000}@keyframes mv{to{background-position:22.6px 0}}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}::view-transition-new(root){animation:wipe .7s ease-in-out}@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 </style>
-<h1>Pixel Bench</h1>
+<h1>Pixel Bench <button id="theme" title="Toggle light/dark">◐</button></h1>
 <main>
-<div id="left"><div id="board"><canvas id="art"></canvas><canvas id="over" width="640" height="640"></canvas></div><p id="pos">Cell: –</p></div>
+<div id="left" class="p"><div id="board"><canvas id="art"></canvas><canvas id="over" width="640" height="640"></canvas></div><p id="pos">Cell: –</p></div>
 <aside>
-<div class="g" id="tools"></div>
-<div class="g c" id="pal"></div>
+<div class="p"><h2>Tools</h2><div class="g" id="tools"></div><label><input type="checkbox" id="solid"> Fill shapes</label></div><div class="p"><h2>Colors</h2>
+<div class="g c" id="pal"></div></div><div class="p"><h2>Canvas</h2>
 <select id="size" aria-label="Grid size"><option value="16">16 × 16</option><option value="32">32 × 32</option></select>
-<div class="row"><select id="fmt" aria-label="Format"><option>png</option><option>webp</option><option>jpg</option><option>svg</option></select>
+<select id="bg" aria-label="Grid background"><option value="">Checker</option><option value="dark">Dark</option><option value="white">White</option><option value="dots">Dots</option><option value="blue">Blueprint</option></select></div><div class="p"><h2>Import / Export</h2><input type="file" id="file" accept="image/*" aria-label="Import image"><div class="row"><select id="fmt" aria-label="Format"><option>png</option><option>webp</option><option>jpg</option><option>svg</option></select>
 <select id="px" aria-label="Export size"><option value="512">512 px</option><option value="1024">1024 px</option><option value="0">Actual</option></select><button id="save">Export</button></div>
-<div class="p"><textarea id="prompt" rows="3" placeholder="Ask AI, e.g. add a hat" maxlength="300"></textarea>
+</div><div class="p"><h2>AI</h2><div class="row"><select id="tier" aria-label="AI mode"><option value="basic">Basic · 1 credit</option><option value="pro">Pro · 3 credits</option></select><input id="code" type="password" placeholder="Pro code" hidden></div><textarea id="prompt" rows="3" placeholder="Ask AI, e.g. add a hat" maxlength="300"></textarea>
 <div class="row" style="justify-content:space-between"><button id="bin" title="Clear text" style="flex:0 0 44px"><img src="icons/clear.png" alt="Clear text" width="20"></button><button id="go" style="flex:0 0 80px">Ask</button></div>
-<small id="quota"></small><progress id="bar" max="100"></progress></div>
+<small id="quota"></small><div id="bar"><i></i><span></span></div></div>
 </aside></main>
+<section style="max-width:700px;margin:24px auto;text-align:center"><h2>AI pixel art editor</h2><p>Make 16x16 and 32x32 pixel art in your browser. Draw by hand, ask AI to create or edit sprites, pixelate images and export PNG, WebP, JPG or SVG.</p></section>
 <dialog id="dlg"><div class="row"><button id="tr">RGB</button><button id="th">HSL</button></div>
 <canvas id="sv" width="280" height="150"></canvas><div id="hsl"></div><div id="chip"></div>
 <div class="row"><button id="no">Cancel</button><button id="ok">Use color</button></div></dialog>
@@ -51,19 +64,26 @@ const snap=()=>{past.push(state());if(past.length>100)past.shift();future=[]};
 function load(s){n=s.n;px=[...s.px];art.width=art.height=n;art.style.backgroundSize=`${200/n}% ${200/n}%`;$('size').value=n;hover=null;render();grid();store()}
 function fill(i,to){const from=px[i];if(from===to)return;const q=[i];while(q.length){const k=q.pop();if(px[k]!==from)continue;px[k]=to;if(k%n)q.push(k-1);if(k%n<n-1)q.push(k+1);if(k>=n)q.push(k-n);if(k<n*n-n)q.push(k+n)}}
 const at=e=>{const r=over.getBoundingClientRect(),f=v=>Math.max(0,Math.min(n-1,v*n|0));return[f((e.clientX-r.left)/r.width),f((e.clientY-r.top)/r.height)]};
+const SHAPES=['line','rect','ellipse'];let start,base;
+function shape([bx,by]){const[ax,ay]=start,x1=Math.min(ax,bx),x2=Math.max(ax,bx),y1=Math.min(ay,by),y2=Math.max(ay,by);px=[...base];
+ const set=(x,y)=>{px[y*n+x]=color;if(mirror)px[y*n+n-1-x]=color};
+ if(tool==='line'){const m=Math.max(x2-x1,y2-y1,1);for(let t=0;t<=m;t++)set(Math.round(ax+(bx-ax)*t/m),Math.round(ay+(by-ay)*t/m))}
+ else{const inside=(x,y)=>x>=x1&&x<=x2&&y>=y1&&y<=y2&&(tool==='rect'||((x-(x1+x2)/2)/((x2-x1+1)/2))**2+((y-(y1+y2)/2)/((y2-y1+1)/2))**2<=1);
+  for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++)if(inside(x,y)&&($('solid').checked||!(inside(x-1,y)&&inside(x+1,y)&&inside(x,y-1)&&inside(x,y+1))))set(x,y)}
+ render()}
 function paint([x,y]){const c=tool==='eraser'?null:color,[a,b]=last||[x,y],s=Math.max(Math.abs(x-a),Math.abs(y-b),1);
  for(let t=0;t<=s;t++){const i=Math.round(a+(x-a)*t/s),j=Math.round(b+(y-b)*t/s);px[j*n+i]=c;if(mirror)px[j*n+n-1-i]=c}last=[x,y];render()}
 over.onpointerdown=e=>{if(busy)return;const p=at(e),i=p[1]*n+p[0];
  if(tool==='pick'){if(px[i])setColor(px[i]);return setTool('pencil')}
  snap();if(tool==='fill'){fill(i,color);if(mirror)fill(p[1]*n+n-1-p[0],color);render();return store()}
- down=true;last=null;over.setPointerCapture(e.pointerId);paint(p)};
-over.onpointermove=e=>{hover=at(e);$('pos').textContent=`Cell: (${hover[0]+1}, ${hover[1]+1})`;grid();if(down)paint(hover)};
+ down=true;last=null;start=p;base=[...px];over.setPointerCapture(e.pointerId);paint(p)};
+over.onpointermove=e=>{hover=at(e);$('pos').textContent=`Cell: (${hover[0]+1}, ${hover[1]+1})`;grid();if(down){SHAPES.includes(tool)?shape(hover):paint(hover)}};
 over.onpointerup=over.onpointercancel=()=>{if(down){down=false;store()}};
 over.onpointerleave=()=>{hover=null;$('pos').textContent='Cell: –';grid()};
 const step=(a,b)=>{if(busy||!a.length)return;b.push(state());load(a.pop())};
-const actions={pencil:0,eraser:0,fill:0,pick:0,mirror:()=>{mirror=!mirror;btn.mirror.setAttribute('aria-pressed',mirror)},undo:()=>step(past,future),redo:()=>step(future,past),clear:()=>{if(busy)return;snap();px.fill(null);render();store()}};
-const btn={};for(const k in actions){const b=btn[k]=document.createElement('button');b.title=`${k} (${{pencil:'B',eraser:'E',fill:'G',pick:'I',mirror:'M',undo:'Ctrl+Z',redo:'Ctrl+Y',clear:'Delete'}[k]})`;b.innerHTML=`<img src="icons/${k}.png" alt="${k}">`;b.onclick=actions[k]||(()=>setTool(k));$('tools').append(b)}
-function setTool(t){tool=t;for(const k of ['pencil','eraser','fill','pick'])btn[k].setAttribute('aria-pressed',k===t)}
+const actions={pencil:0,eraser:0,fill:0,line:0,rect:0,ellipse:0,pick:0,mirror:()=>{mirror=!mirror;btn.mirror.setAttribute('aria-pressed',mirror)},undo:()=>step(past,future),redo:()=>step(future,past),clear:()=>{if(busy)return;snap();px.fill(null);render();store()}};
+const btn={};for(const k in actions){const b=btn[k]=document.createElement('button');b.title=`${k} (${{pencil:'B',eraser:'E',fill:'G',pick:'I',line:'L',rect:'R',ellipse:'O',mirror:'M',undo:'Ctrl+Z',redo:'Ctrl+Y',clear:'Delete'}[k]})`;b.innerHTML=`<img src="icons/${k}.png" alt="${k}">`;b.onclick=actions[k]||(()=>setTool(k));$('tools').append(b)}
+function setTool(t){tool=t;for(const k of ['pencil','eraser','fill','pick','line','rect','ellipse'])btn[k].setAttribute('aria-pressed',k===t)}
 let saved3=['#1d2140','#ffffff'];
 try{const p=JSON.parse(localStorage.getItem('pixel-pal'));if(Array.isArray(p))saved3=p.slice(0,12)}catch(e){}
 function palette(){$('pal').innerHTML='';[color,...saved3].forEach((c,i)=>{const b=document.createElement('button');b.style.background=c;b.title=i?c+' (double-click to edit)':'Pencil color '+c;b.setAttribute('aria-pressed',!i);
@@ -92,21 +112,22 @@ async function animate(next){const changed=next.map((c,i)=>i).filter(i=>next[i]!
  changed.sort((a,b)=>(a/n|0)+a%n-(b/n|0)-b%n);const per=Math.max(1,Math.ceil(changed.length/40));
  for(let k=0;k<changed.length;k+=per){const part=changed.slice(k,k+per);part.forEach(i=>cell(i,'#ffffff'));await new Promise(r=>setTimeout(r,30));part.forEach(i=>cell(i,next[i]))}
  px=next;return changed.length}
+function setBar(v){$('bar').firstChild.style.width=v+'%';$('bar').lastChild.textContent=(v<30?'Reading canvas ':v<92?'Drawing ':'Finishing ')+Math.round(v)+'%'}
 function lock(on){busy=on;$('go').disabled=on;$('bar').style.visibility=on?'visible':'hidden'}
-async function ask(){const prompt=$('prompt').value.trim();if(busy||!prompt)return;lock(true);$('prompt').value='';
- let v=0;$('bar').value=0;const t=setInterval(()=>$('bar').value=v+=(92-v)*.04,300);
- try{const r=await fetch('/api/draw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,n,pixels:px,history})});
+async function ask(){const prompt=$('prompt').value.trim(),tier=$('tier').value,code=$('code').value;if(busy||down||!prompt)return;lock(true);$('prompt').value='';
+ let v=0;setBar(0);const t=setInterval(()=>setBar(v+=(92-v)*.03),300);
+ try{const r=await fetch('/api/draw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tier,code,prompt,n,pixels:px,history})});
   const d=await r.json().catch(()=>({}));if(d.left!==undefined){left=d.left;until=Date.now()+d.reset}if(!r.ok||!d.pixels)throw new Error(d.error||'The server didn’t answer.');
-  $('bar').value=100;snap();const count=await animate(d.pixels);store();history=[...history,prompt].slice(-5);
+  clearInterval(t);setBar(100);snap();const count=await animate(d.pixels);store();history=[...history,prompt].slice(-5);
   toast(d.title||prompt,count?`${d.note||''} (${count} cells changed)`:d.note||'No cells changed.',d.done&&count>0)}
  catch(e){toast(prompt,e.message,false)}
  clearInterval(t);lock(false)}
 $('go').onclick=ask;$('prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask()}};
 $('bin').onclick=()=>{$('prompt').value='';$('prompt').focus()};
-let left=5,until=0;function quota(){const s=Math.max(0,Math.ceil((until-Date.now())/1000));if(!s)left=5;$('quota').textContent=`AI requests: ${left} of 5`+(s?` · renews in ${s}s`:' · 1 minute window')}
+let left=5,until=0;function quota(){const s=Math.max(0,Math.ceil((until-Date.now())/1000));if(!s)left=5;$('quota').textContent=`AI credits: ${left} of 5`+(s?` · renews in ${s}s`:' · 1 minute window')}
 setInterval(quota,1000);quota();
 onkeydown=e=>{if($('dlg').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
- const a=mod?(k==='z'?(e.shiftKey?'redo':'undo'):k==='y'?'redo':null):e.altKey?null:{b:'pencil',e:'eraser',g:'fill',i:'pick',m:'mirror',delete:'clear'}[k];
+ const a=mod?(k==='z'?(e.shiftKey?'redo':'undo'):k==='y'?'redo':null):e.altKey?null:{b:'pencil',e:'eraser',g:'fill',i:'pick',m:'mirror',delete:'clear',l:'line',r:'rect',o:'ellipse'}[k];
  if(a){e.preventDefault();btn[a].click()}};
 $('save').onclick=()=>{const f=$('fmt').value,size=+$('px').value||n;let url;
  if(f==='svg'){const s=`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges">`+px.map((c,i)=>c?`<rect x="${i%n}" y="${i/n|0}" width="1" height="1" fill="${c}"/>`:'').join('')+'</svg>';url='data:image/svg+xml,'+encodeURIComponent(s)}
@@ -115,4 +136,14 @@ $('save').onclick=()=>{const f=$('fmt').value,size=+$('px').value||n;let url;
 setTool('pencil');palette();
 let saved;try{saved=JSON.parse(localStorage.getItem('pixel-bench'))}catch(e){}
 load(saved&&saved.px.length===saved.n*saved.n?saved:{n,px});
+const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
+$('theme').onclick=()=>{const f=()=>pref('pb-theme',document.documentElement.classList.toggle('light')?'light':'dark');document.startViewTransition?document.startViewTransition(f):f()};
+if(pref('pb-theme')==='light')document.documentElement.classList.add('light');
+$('bg').value=pref('pb-bg')||'';const setBg=()=>{art.className=$('bg').value;pref('pb-bg',$('bg').value)};$('bg').onchange=setBg;setBg();
+$('tier').onchange=()=>$('code').hidden=$('tier').value!=='pro';$('tier').onchange();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;
+ try{const im=await createImageBitmap(f),c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),k=n/Math.max(im.width,im.height),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k));
+  x.imageSmoothingQuality='high';x.drawImage(im,(n-w)>>1,(n-h)>>1,w,h);const d=x.getImageData(0,0,n,n).data;snap();
+  px=Array.from({length:n*n},(_,i)=>d[i*4+3]<128?null:'#'+[0,1,2].map(j=>(Math.round(d[i*4+j]/17)*17).toString(16).padStart(2,'0')).join(''));render();store();toast('Image imported',`Pixelated to ${n} × ${n}.`,true)}
+ catch(err){toast('Import','That file couldn’t be read as an image.',false)}};
 </script>

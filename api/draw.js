@@ -57,8 +57,12 @@ export default async function handler(req, res) {
       title: 'Added outline', done: true, note: 'Done without using Gemini.', ...quota() });
   }
 
-  if (!quota().left) return fail(429, 'Request limit reached. Wait for it to renew.');
-  hits.set(ip, [...(hits.get(ip) || []).filter(t => Date.now() - t < 60000), Date.now()]);
+  const pro = req.body.tier === 'pro';
+  const cost = pro ? 3 : 1;
+  if (quota().left < cost) return fail(429, 'Not enough credits. Wait for them to renew.');
+  hits.set(ip, [...(hits.get(ip) || []).filter(t => Date.now() - t < 60000), ...Array(cost).fill(Date.now())]);
+  // Pro spends paid API credit, so it stays locked unless PRO_CODE is set and matches.
+  if (pro && (!process.env.PRO_CODE || req.body.code !== process.env.PRO_CODE)) return fail(403, 'Wrong or missing Pro code.');
 
   const used = [...new Set(current.filter(Boolean))].slice(0, 36);
   const rows = Array.from({ length: n }, (_, y) => current.slice(y * n, y * n + n)
@@ -78,6 +82,7 @@ Put every color you use that is not listed above in "palette", with a one-charac
     systemInstruction: { parts: [{ text: RULES }] },
     contents: [{ parts: [{ text }] }],
     generationConfig: {
+      ...(pro && { thinkingConfig: { thinkingLevel: 'low' } }),
       responseMimeType: 'application/json',
       responseSchema: {
         type: 'OBJECT',
@@ -94,7 +99,7 @@ Put every color you use that is not listed above in "palette", with a one-charac
     }
   });
 
-  const models = [...new Set([process.env.GEMINI_MODEL || 'gemini-3.8-flash', 'gemini-3.5-flash-lite'])];
+  const models = pro ? [process.env.GEMINI_PRO_MODEL || 'gemini-4-neon'] : [...new Set([process.env.GEMINI_MODEL || 'gemini-3.8-flash', 'gemini-3.5-flash-lite'])];
   let status = 502;
   for (const model of models) {
     try {
@@ -115,5 +120,6 @@ Put every color you use that is not listed above in "palette", with a one-charac
       return res.status(200).json({ pixels: result, title: out.title, done: out.done, note: out.note, ...quota() });
     } catch (e) { console.error(model, e); }
   }
+  if (pro) return fail(502, `Pro model failed (${status}). Check billing and the model name.`);
   return status === 429 ? fail(429, 'Gemini quota reached. Try later.') : fail(502, 'The drawing failed. Try again.');
 }
